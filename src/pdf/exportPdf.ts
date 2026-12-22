@@ -1,4 +1,4 @@
-import { PDFDocument, degrees, rgb, type PDFImage, type PDFPage } from 'pdf-lib'
+import { PDFDocument, PDFName, degrees, rgb, type PDFImage, type PDFPage } from 'pdf-lib'
 import fontkit from '@pdf-lib/fontkit'
 import type { EditElement, ImageElement, PageMeta, ShapeElement, TextBoxElement, TextEditElement } from '../types'
 import { vpRectToPdfRect, vpToPdf } from '../utils/coords'
@@ -32,10 +32,49 @@ export interface ExportInput {
   elements: EditElement[]
 }
 
+// Page attributes that may live on a parent node of the page tree
+const INHERITABLE = ['Resources', 'MediaBox', 'CropBox', 'Rotate'].map((name) => PDFName.of(name))
+
+/**
+ * Arrange the requested pages. When every source page is kept, the source
+ * document itself is reused, so form fields, bookmarks and metadata survive.
+ * When pages were deleted, the kept pages are copied into a new document:
+ * otherwise the deleted content would stay recoverable inside the file.
+ */
+async function arrangePages(src: PDFDocument, pages: PageMeta[]): Promise<{ out: PDFDocument; outPages: PDFPage[] }> {
+  const order = pages.filter((p) => p.srcIndex >= 0).map((p) => p.srcIndex)
+  const srcPages = src.getPages()
+
+  if (order.length < srcPages.length) {
+    const out = await PDFDocument.create()
+    // One call for all pages: shared fonts and images are copied only once
+    const copied = await out.copyPages(src, order)
+    let next = 0
+    return { out, outPages: pages.map((p) => out.addPage(p.srcIndex >= 0 ? copied[next++] : [p.width, p.height])) }
+  }
+
+  if (order.every((srcIndex, i) => srcIndex === i)) {
+    pages.forEach((p, i) => { if (p.srcIndex < 0) src.insertPage(i, [p.width, p.height]) })
+    return { out: src, outPages: src.getPages() }
+  }
+
+  for (const page of srcPages) {
+    for (const key of INHERITABLE) {
+      const value = page.node.getInheritableAttribute(key)
+      if (value && !page.node.has(key)) page.node.set(key, value)
+    }
+  }
+  for (let i = srcPages.length - 1; i >= 0; i--) src.removePage(i)
+  return {
+    out: src,
+    outPages: pages.map((p) => src.addPage(p.srcIndex >= 0 ? srcPages[p.srcIndex] : [p.width, p.height])),
+  }
+}
+
 /** Apply all edits to a copy of the source PDF and return the result. */
 export async function buildExportedPdf(input: ExportInput): Promise<Uint8Array> {
   const src = await PDFDocument.load(input.pdfBytes)
-  const out = await PDFDocument.create()
+  const { out, outPages } = await arrangePages(src, input.pages)
   out.registerFontkit(fontkit)
   const [reg, bold] = await Promise.all([loadFontBytes(false), loadFontBytes(true)])
   const fontReg = await out.embedFont(reg, { subset: true })
@@ -48,17 +87,6 @@ export async function buildExportedPdf(input: ExportInput): Promise<Uint8Array> 
       const img = el.format === 'png' ? await out.embedPng(el.bytes) : await out.embedJpg(el.bytes)
       imageCache.set(el.id, img)
     }
-  }
-
-  const outPages: PDFPage[] = []
-  for (const meta of input.pages) {
-    if (meta.srcIndex >= 0) {
-      const [copied] = await out.copyPages(src, [meta.srcIndex])
-      out.addPage(copied)
-    } else {
-      out.addPage([meta.width, meta.height])
-    }
-    outPages.push(out.getPage(out.getPageCount() - 1))
   }
 
   for (let i = 0; i < input.pages.length; i++) {

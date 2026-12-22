@@ -104,7 +104,8 @@ The [Pages workflow](.github/workflows/pages.yml) is manual; pushing code runs c
 - **No paragraph reflow:** editing text does not move surrounding content. Replacement text uses Noto Sans rather than preserving every original font.
 - **Horizontal source text only:** vertical, upside-down and angled source text is not offered for direct editing. Added elements support placement on pages rotated by 0°, 90°, 180° and 270°, including cropped pages.
 - **Visual covers:** patterned backgrounds may not blend cleanly. Hidden source content may still appear in search, copying or extraction.
-- **No password workflow, form editing or signature preservation:** do not assume interactive fields or digital signatures survive export.
+- **No password workflow:** password-protected PDFs are refused when opened.
+- **No form editing or signature preservation:** form fields, bookmarks and metadata are kept unless you delete a page. Exporting always invalidates digital signatures.
 - **Limited character coverage:** the bundled font does not cover every language, CJK character or emoji.
 - **Memory use:** large PDFs, images, high zoom and a long history can consume significant browser memory.
 - **Desktop-first:** narrow-screen panel controls are included; full touch and screen-reader compatibility have not been verified.

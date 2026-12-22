@@ -7,7 +7,7 @@ export default function ErrorNotice() {
   const { t } = useI18n()
   if (!error) return null
   const messages: Record<typeof error, TKey> = {
-    open: 'errorOpen', export: 'errorExport', image: 'errorImage',
+    open: 'errorOpen', encrypted: 'errorEncrypted', export: 'errorExport', image: 'errorImage',
     render: 'errorRender', fileType: 'errorFileType',
   }
   return <div className="toast error" role="alert">

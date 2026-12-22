@@ -619,7 +619,7 @@ MIT License
     SOFTWARE
 
 ========================================================================
-@types/react 18.3.31
+@types/react 18.3.33
 License: MIT
 
 --- LICENSE ---
@@ -646,7 +646,7 @@ MIT License
     SOFTWARE
 
 ========================================================================
-csstype 3.2.3
+csstype 3.2.4
 License: MIT
 
 --- LICENSE ---
@@ -1060,7 +1060,7 @@ OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 
 ========================================================================
-zustand 5.1.0
+zustand 5.1.1
 License: MIT
 
 --- LICENSE ---
