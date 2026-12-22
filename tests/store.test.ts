@@ -41,6 +41,22 @@ describe('document history and changes', () => {
     S().pushHistory()
     expect(S().revision).toBe(S().savedRevision)
   })
+  it('shares image bytes between undo snapshots', () => {
+    const bytes = new Uint8Array(8)
+    S().addImageFromDataUrl('page', 'data:', bytes, 'png', 10, 10)
+    const id = S().elements[0].id
+    S().pushHistory(); S().updateElement(id, { x: 99 })
+    const kept = S().past.at(-1)!.elements[0]
+    expect(kept.kind === 'image' && kept.bytes).toBe(bytes)
+    S().undo()
+    expect(S().elements[0]).not.toMatchObject({ x: 99 })
+  })
+  it('reports password-protected files separately', async () => {
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {})
+    vi.mocked(openPdfDoc).mockRejectedValueOnce(Object.assign(new Error(), { name: 'EncryptedPdfError' }))
+    await S().openFile('locked.pdf', new Uint8Array())
+    expect(S().errorMsg).toBe('encrypted')
+  })
   it('undoes stacking changes', () => {
     S().addElement(shape); S().addElement({ ...shape, id: 'other' })
     S().reorderElement('shape', 'front')

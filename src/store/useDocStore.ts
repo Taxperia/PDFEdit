@@ -16,6 +16,9 @@ import { invertTransform, vpAngleDeg, type Mat } from '../utils/coords'
 import { uid } from '../utils/misc'
 
 const clone = <T,>(v: T): T => structuredClone(v)
+// Image bytes never change after insertion: share them between snapshots
+const cloneElement = (el: EditElement): EditElement => (el.kind === 'image' ? { ...el } : clone(el))
+const cloneElements = (els: EditElement[]) => els.map(cloneElement)
 let openRequest = 0
 const disposeDoc = (doc: PDFDocumentProxy | null) => {
   if (doc) void doc.destroy().catch(console.error)
@@ -36,7 +39,7 @@ interface DocStore {
   zoom: number
   currentPageIdx: number
   busy: 'open' | 'export' | null
-  errorMsg: 'open' | 'export' | 'image' | 'render' | 'fileType' | null
+  errorMsg: 'open' | 'encrypted' | 'export' | 'image' | 'render' | 'fileType' | null
   revision: string | null
   savedRevision: string | null
   markExported: (revision: string | null) => void
@@ -158,7 +161,7 @@ export const useDocStore = create<DocStore>((set, get) => ({
       disposeDoc(doc)
       if (request === openRequest) {
         console.error(e)
-        set({ busy: null, errorMsg: 'open' })
+        set({ busy: null, errorMsg: (e as Error | null)?.name === 'EncryptedPdfError' ? 'encrypted' : 'open' })
       }
     }
   },
@@ -208,7 +211,7 @@ export const useDocStore = create<DocStore>((set, get) => ({
   pushHistory() {
     const { pages, elements, revision } = get()
     set((s) => ({
-      past: [...s.past.slice(-99), { pages: clone(pages), elements: clone(elements), revision }],
+      past: [...s.past.slice(-99), { pages: clone(pages), elements: cloneElements(elements), revision }],
       future: [],
     }))
   },
@@ -219,7 +222,7 @@ export const useDocStore = create<DocStore>((set, get) => ({
     const prev = past[past.length - 1]
     set({
       past: past.slice(0, -1),
-      future: [...future, { pages: clone(pages), elements: clone(elements), revision: get().revision }].slice(-100),
+      future: [...future, { pages: clone(pages), elements: cloneElements(elements), revision: get().revision }].slice(-100),
       revision: prev.revision,
       pages: prev.pages,
       elements: prev.elements,
@@ -235,7 +238,7 @@ export const useDocStore = create<DocStore>((set, get) => ({
     const next = future[future.length - 1]
     set({
       future: future.slice(0, -1),
-      past: [...past, { pages: clone(pages), elements: clone(elements), revision: get().revision }].slice(-100),
+      past: [...past, { pages: clone(pages), elements: cloneElements(elements), revision: get().revision }].slice(-100),
       revision: next.revision,
       pages: next.pages,
       elements: next.elements,
@@ -271,7 +274,7 @@ export const useDocStore = create<DocStore>((set, get) => ({
     const src = get().elements.find((e) => e.id === id)
     if (!src) return
     get().pushHistory()
-    const copy = clone(src) as EditElement
+    const copy = cloneElement(src)
     copy.id = uid()
     if (copy.kind === 'textEdit') {
       // A duplicate is new content; it must not cover the source text a second time.

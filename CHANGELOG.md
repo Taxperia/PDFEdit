@@ -16,6 +16,12 @@ User-visible changes are recorded here. The current 0.1.0 is a release candidate
 
 ### Fixed
 
+- Exported files no longer repeat shared fonts and images for every page.
+- Form fields, bookmarks and metadata survive export unless a page is deleted.
+- Password-protected PDFs are refused when opened instead of failing at export.
+- Undo history no longer keeps a copy of every image for every step.
+- The published page restricts scripts and connections with a Content Security Policy.
+
 - Coordinate transforms on rotated and cropped pages.
 - Font paths when deployed under a subdirectory.
 - Document-loading races, resource disposal and error handling.

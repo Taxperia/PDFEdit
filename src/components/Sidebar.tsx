@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useDocStore } from '../store/useDocStore'
+import { hasFormOrOutline } from '../pdf/loadPdf'
 import { useI18n } from '../i18n/I18nContext'
 
 export default function Sidebar() {
@@ -87,8 +88,13 @@ export default function Sidebar() {
                 <button
                   title={t('deletePage')}
                   disabled={pages.length <= 1}
-                  onClick={() => {
-                    if (confirm(t('confirmDeletePage'))) useDocStore.getState().deletePage(i)
+                  onClick={async () => {
+                    const { pdfDoc } = useDocStore.getState()
+                    const lossy = !!pdfDoc && p.srcIndex >= 0 && (await hasFormOrOutline(pdfDoc))
+                    const idx = useDocStore.getState().pages.findIndex((page) => page.id === p.id)
+                    if (idx >= 0 && confirm(t(lossy ? 'deleteDropsForm' : 'confirmDeletePage'))) {
+                      useDocStore.getState().deletePage(idx)
+                    }
                   }}
                 >
                   ×
